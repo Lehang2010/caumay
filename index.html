@@ -97,6 +97,9 @@ h1{font:800 clamp(40px,13cqw,62px)/1 "Playfair Display",serif;margin:0;white-spa
 @keyframes bow{30%{transform:translateY(-26px) scale(1.02)}55%{transform:translateY(6px)}80%{transform:translateY(-14px)}}
 .meter{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;opacity:0;transition:opacity .6s .9s}
 #shrine.ready .meter{opacity:1}
+.nudge{display:inline-block;margin-bottom:10px;padding:8px 18px;border-radius:99px;background:linear-gradient(#f6d98f,#d99a3a);color:#3a1d0a;font-weight:600;font-size:16px;box-shadow:0 6px 24px #000a;opacity:0;transform:translateY(8px) scale(.9);transition:opacity .25s,transform .25s}
+.nudge.on{opacity:1;transform:none;animation:nb .5s}
+@keyframes nb{30%{transform:scale(1.12)}60%{transform:scale(.97)}}
 .dots{display:flex;justify-content:center;gap:12px;margin-bottom:8px}
 .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gold2);background:#0006;transition:.3s}
 .dots i.on{background:var(--gold2);box-shadow:0 0 14px var(--gold)}
@@ -114,6 +117,7 @@ h1{font:800 clamp(40px,13cqw,62px)/1 "Playfair Display",serif;margin:0;white-spa
   <div class="hands" id="hands"><img id="handsImg" src="hands.webp" alt="Đôi tay cầm ba nén nhang"></div>
   <div class="stick" id="stick"></div>
   <div class="meter">
+    <div class="nudge" id="nudge">Lắc mạnh lên! Thành tâm lên!</div>
     <div class="dots" id="dots"><i></i><i></i><i></i></div>
     <div class="say" id="say">Khấn: đưa điện thoại <b>lên xuống 3 lần</b></div>
     <button class="tap" id="tap">Không khấn bằng máy được? Chạm vào đây</button>
@@ -266,10 +270,13 @@ requestAnimationFrame(loop);
 /* ---------- Lắc điện thoại ---------- */
 let gotMotion=false,lastShake=0,prev=null;
 function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;gotMotion=true;
- if(prev){const dx=Math.abs(a.x-prev.x),dv=Math.abs(a.y-prev.y)+Math.abs(a.z-prev.z);if(dv>16&&dv>dx*1.5)shake()}prev={x:a.x,y:a.y,z:a.z}}
-async function askMotion(){try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){if(await DeviceMotionEvent.requestPermission()!=='granted')return}addEventListener('devicemotion',onMotion)}catch(e){}}
+ if(prev){const dx=Math.abs(a.x-prev.x),dv=Math.abs(a.y-prev.y)+Math.abs(a.z-prev.z),m=Math.max(dv,dx);if(dv>16&&dv>dx*1.5)shake();else if(m>6)weak()}prev={x:a.x,y:a.y,z:a.z}}
+async function askMotion(){addEventListener('devicemotion',onMotion);try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission()}catch(e){}}
 
-function shake(){const n=performance.now();if(state!=='shake'||n-lastShake<650)return;lastShake=n;count++;
+let nudgeT=0,nudgeH=0;
+function weak(){const n=performance.now();if(state!=='shake'||n-lastShake<900||n-nudgeT<1800)return;nudgeT=n;
+ const el=$('nudge');el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(nudgeH);nudgeH=setTimeout(()=>el.classList.remove('on'),1600)}
+function shake(){const n=performance.now();if(state!=='shake'||n-lastShake<650)return;lastShake=n;count++;$('nudge').classList.remove('on');
  hands.classList.remove('shake');void hands.offsetWidth;hands.classList.add('shake');knock();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
  [...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<count));
  $('say').innerHTML=count<3?`Đã khấn <b>${count}/3</b>, tiếp tục thành tâm…`:'Quẻ đang hiện…';
